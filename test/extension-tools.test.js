@@ -213,6 +213,30 @@ test("createExtensionToolsRegistration exposes the roam-grid contract", () => {
   assert.deepEqual(toolByName(registration, "rg_get_grid").parameters.required, ["uid"]);
 });
 
+test("createExtensionToolsRegistration carries Tool Hub description, guide, keywords and examples", () => {
+  const registration = createExtensionToolsRegistration();
+  assert.equal(registration.group, "Tables");
+  assert.ok(registration.description.length > 0 && registration.description.length <= 220);
+  assert.match(registration.description, /table/i);
+  assert.ok(registration.guide.length > 0 && registration.guide.length <= 900, `guide is ${registration.guide.length} chars`);
+  const names = new Set(registration.tools.map((tool) => tool.name));
+  for (const name of registration.guide.match(/\brg_[a-z_]+/g)) assert.ok(names.has(name), `guide names real tool ${name}`);
+  for (const list of [registration.keywords, registration.examples]) {
+    assert.ok(Array.isArray(list) && list.length > 0);
+    assert.equal(new Set(list).size, list.length, "no duplicates");
+  }
+  assert.ok(registration.keywords.length <= 24);
+  for (const keyword of registration.keywords) assert.ok(keyword === keyword.toLowerCase() && keyword.length <= 48, keyword);
+  for (const word of ["table", "spreadsheet", "grid", "formula", "sort", "merge", "csv"]) assert.ok(registration.keywords.includes(word), word);
+  assert.ok(registration.examples.length <= 12);
+  for (const example of registration.examples) assert.ok(example.length <= 120, example);
+  for (const name of ["rg_list_grids", "rg_insert_cols", "rg_resize_table", "rg_sort"]) {
+    const tool = toolByName(registration, name);
+    assert.ok(tool.keywords.length > 0 && tool.examples.length > 0, `${name} has keywords and examples`);
+  }
+  for (const name of ["rg_list_grids", "rg_get_grid", "rg_get_cell"]) assert.match(toolByName(registration, name).description, /table/);
+});
+
 test("rg_list_grids lists metadata entries with mode and dimensions", async (t) => {
   const mock = installTableRoamMock();
   t.after(mock.dispose);

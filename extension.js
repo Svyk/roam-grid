@@ -6713,6 +6713,23 @@ function wrapSafeExecute(impl) {
   };
 }
 
+const EXTENSION_TOOLS_DESCRIPTION = "Interactive tables and spreadsheets inside Roam: read, create and edit {{[[table]]}} grids with formulas, sorting, merges and charts.";
+
+const EXTENSION_TOOLS_GUIDE = "Roam Grid enhances native {{[[table]]}} blocks into spreadsheet grids. Cell text stays in the table's child blocks; merges, header rows, alignment and widths live on [[roam/grid/metadata]]. Call rg_list_grids first to find table uids, then rg_get_grid or rg_get_cell to read. rg_list_grids lists only enhanced grids and can include tables deleted since, so confirm a uid with rg_get_grid. A plain table needs rg_enhance_table before the other grid tools see it. Create tables with rg_create_table or rg_create_table_from_rows; never hand-write {{[[table]]}} block trees or metadata blocks. Rows and columns are 0-indexed; formulas start with a single =. There is no separate width tool: set widths, merges and header rows with rg_apply_layout. rg_sort keeps header rows in place, rg_insert_chart adds line, column, bar or scatter charts, rg_export_grid returns csv, tsv, markdown or json.";
+
+const EXTENSION_TOOLS_KEYWORDS = ["table", "tables", "spreadsheet", "grid", "grids", "rows", "columns", "cells", "cell", "formula", "formulas", "sort", "merge", "merge cells", "header row", "column width", "chart", "csv", "export table", "roam grid"];
+
+const EXTENSION_TOOLS_EXAMPLES = [
+  "make a table with columns name, price and qty",
+  "add a column to this table",
+  "sort this table by date",
+  "sum the price column",
+  "merge the first two cells of the header row",
+  "export this table as csv",
+  "chart the sales table as a bar chart",
+  "what tables are on this page",
+];
+
 /** Builds the registration object installed under `window.RoamExtensionTools["roam-grid"]`. */
 function objectParams(properties, required = []) {
   return { type: "object", properties, ...(required.length ? { required } : {}) };
@@ -6723,13 +6740,15 @@ export function createExtensionToolsRegistration() {
   const tools = [
     {
       name: "rg_list_grids", readOnly: true,
-      description: "List every enhanced grid (native and large) with uid, mode, rows, cols.",
+      description: "List every enhanced table/grid (native and large) with uid, mode, rows, cols. May include tables deleted since; confirm with rg_get_grid.",
+      keywords: ["list tables", "find tables", "all tables", "spreadsheets", "grids"],
+      examples: ["what tables do I have", "find the spreadsheet on this page"],
       parameters: objectParams({}),
       execute: wrapSafeExecute(() => ({ grids: listGridMetadataSummaries() })),
     },
     {
       name: "rg_get_grid", readOnly: true,
-      description: "Return the JSON model of an enhanced grid by uid.",
+      description: "Return the JSON model (cells, merges, header rows, widths) of an enhanced table/grid by uid.",
       parameters: objectParams({ uid: uidProp }, ["uid"]),
       execute: wrapSafeExecute(({ uid } = {}) => {
         if (!uid) return { ok: false, error: "uid is required" };
@@ -6819,6 +6838,8 @@ export function createExtensionToolsRegistration() {
     {
       name: "rg_resize_table",
       description: "Resize a native grid by uid. rows/cols clamped to 1-20.",
+      keywords: ["resize table", "add rows", "add columns", "table size"],
+      examples: ["make this table 5 rows by 4 columns"],
       parameters: objectParams({
         uid: uidProp,
         rows: { type: "number", description: "Target row count, 1-20." },
@@ -6866,6 +6887,8 @@ export function createExtensionToolsRegistration() {
     {
       name: "rg_insert_cols",
       description: "Insert columns into an enhanced grid by uid. Default count 1.",
+      keywords: ["add column", "insert column", "new column"],
+      examples: ["add a column after the second one"],
       parameters: objectParams({
         uid: uidProp,
         index: { type: "number", description: "0-indexed column position to insert at." },
@@ -6913,7 +6936,7 @@ export function createExtensionToolsRegistration() {
     },
     {
       name: "rg_get_cell", readOnly: true,
-      description: "Return { raw, value } for a cell. value evaluates formulas via FormulaEngine.",
+      description: "Return { raw, value } for one table cell. value evaluates formulas via FormulaEngine.",
       parameters: objectParams({
         uid: uidProp,
         row: { type: "number", description: "0-indexed row." },
@@ -6972,6 +6995,8 @@ export function createExtensionToolsRegistration() {
     {
       name: "rg_sort",
       description: "Sort rows by a column. direction must be \"asc\" or \"desc\". Header rows (frozenRows) stay put.",
+      keywords: ["sort table", "order rows", "ascending", "descending"],
+      examples: ["sort the table by the price column, highest first"],
       parameters: objectParams({
         uid: uidProp,
         col: { type: "number", description: "0-indexed column to sort by." },
@@ -7068,7 +7093,16 @@ export function createExtensionToolsRegistration() {
       }),
     },
   ];
-  return { name: "Roam Grid", version: VERSION, tools };
+  return {
+    name: "Roam Grid",
+    version: VERSION,
+    group: "Tables",
+    description: EXTENSION_TOOLS_DESCRIPTION,
+    guide: EXTENSION_TOOLS_GUIDE,
+    keywords: EXTENSION_TOOLS_KEYWORDS,
+    examples: EXTENSION_TOOLS_EXAMPLES,
+    tools,
+  };
 }
 
 /** Case-insensitively deduped template list: registry display name wins the label over a saved
